@@ -15,13 +15,13 @@ try {
   if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Chưa cài Node.js. Tải bản LTS tại https://nodejs.org rồi chạy lại.' }
   if (-not (Test-Path (Join-Path $PSScriptRoot 'package.json'))) { throw 'Không thấy package.json. Hãy để file này trong thư mục dự án.' }
 
-  Write-Host '1/6 Cài thư viện' -ForegroundColor Green
+  Write-Host '1/5 Cài thư viện' -ForegroundColor Green
   Chay 'npm install --no-audit --no-fund'
 
-  Write-Host '2/6 Đăng nhập Cloudflare (trình duyệt sẽ mở ra, bấm Allow)' -ForegroundColor Green
+  Write-Host '2/5 Đăng nhập Cloudflare (trình duyệt sẽ mở ra, bấm Allow)' -ForegroundColor Green
   Chay 'npx wrangler login'
 
-  Write-Host '3/6 Cơ sở dữ liệu D1' -ForegroundColor Green
+  Write-Host '3/5 Cơ sở dữ liệu D1' -ForegroundColor Green
   $cfg = DocFile 'wrangler.jsonc'
   if ($cfg -match 'DAN-ID-D1-VAO-DAY') {
     $id = $null
@@ -40,7 +40,7 @@ try {
     Write-Host "Đã ghi database_id vào wrangler.jsonc: $id"
   } else { Write-Host 'wrangler.jsonc đã có database_id, bỏ qua.' }
 
-  Write-Host '4/6 Kho lưu tệp R2 (ảnh minh chứng, văn bản)' -ForegroundColor Green
+  Write-Host '4/5 Kho lưu tệp R2 (ảnh minh chứng, văn bản)' -ForegroundColor Green
   $cfg = DocFile 'wrangler.jsonc'
   if ($cfg -match 'r2_buckets') {
     $tl = Read-Host 'Dùng R2? Cloudflare có thể yêu cầu thẻ thanh toán (gói miễn phí vẫn đủ dùng). Gõ y để dùng, n để bỏ qua'
@@ -58,15 +58,11 @@ try {
     }
   }
 
-  Write-Host '5/6 Tạo dự án Pages' -ForegroundColor Green
-  npx wrangler pages project create $Ten --production-branch main
-  if ($LASTEXITCODE -ne 0) { Write-Host 'Dự án có thể đã tồn tại, tiếp tục.' -ForegroundColor Yellow }
-
-  Write-Host '6/6 Triển khai' -ForegroundColor Green
-  Chay "npx wrangler pages deploy public --project-name $Ten --branch main --commit-dirty=true"
+  Write-Host '5/5 Triển khai' -ForegroundColor Green
+  Chay 'npx wrangler deploy'
 
   Write-Host ''
-  Write-Host 'XONG. Mở địa chỉ https://dieu-duong-moi.pages.dev (hoặc địa chỉ in ở trên) để tạo tài khoản quản trị.' -ForegroundColor Green
+  Write-Host 'XONG. Địa chỉ app là dòng https://....workers.dev in ở phía trên. Mở lên để tạo tài khoản quản trị.' -ForegroundColor Green
 } catch {
   Write-Host ''
   Write-Host "LỖI: $($_.Exception.Message)" -ForegroundColor Red

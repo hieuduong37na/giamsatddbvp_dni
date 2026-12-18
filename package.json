@@ -1,1 +1,12 @@
-{"name":"dieu-duong-moi","private":true,"type":"module","scripts":{"dev":"wrangler pages dev public --d1 DB=dieu-duong-moi --r2 TEP=dieu-duong-tep","deploy":"wrangler pages deploy public"},"devDependencies":{"wrangler":"^4"}}
+{
+  "name": "dieu-duong-moi",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

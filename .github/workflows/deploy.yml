@@ -1,4 +1,4 @@
-name: Triển khai lên Cloudflare Pages
+name: Triển khai lên Cloudflare
 
 on:
   push:
@@ -37,8 +37,5 @@ jobs:
             echo "::error::Chưa điền database_id thật vào wrangler.jsonc (chạy thiet-lap.bat hoặc xem README)"; exit 1
           fi
 
-      - name: Tạo dự án Pages (bỏ qua nếu đã có)
-        run: npx wrangler pages project create dieu-duong-moi --production-branch main || true
-
       - name: Triển khai
-        run: npx wrangler pages deploy public --project-name dieu-duong-moi --branch main
+        run: npx wrangler deploy

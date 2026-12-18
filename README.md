@@ -1,70 +1,40 @@
-# Điều dưỡng số (bản mới, ưu tiên điện thoại)
+# Điều dưỡng số
 
-Cloudflare Pages + D1. Không cần bước build: giao diện là HTML/JS thuần trong `public/`, API ở `functions/api/`.
-CSDL tự tạo bảng ở lần gọi API đầu tiên. Người đầu tiên mở app tạo tài khoản Quản trị.
+Quản lý giám sát điều dưỡng, ưu tiên điện thoại. Chạy trên Cloudflare: Worker (API) + tệp tĩnh `public/` + D1 (CSDL) + R2 (ảnh, văn bản). Không cần bước build.
 
-## Chạy thử trên máy
-    npm install
-    npm run dev        # http://localhost:8788
+## Cấu trúc
+- `public/`: giao diện (HTML, JS, CSS, PWA)
+- `worker.js`: điểm vào, đưa `/api/*` vào `functions/api/[[route]].js`, còn lại trả tệp tĩnh
+- `lib/schema.js`: cấu trúc CSDL (tự tạo bảng ở lần gọi API đầu tiên) và dữ liệu mẫu
+- `wrangler.jsonc`: cấu hình Cloudflare (tên, D1, R2)
+- `apps-script/Code.gs`: nhận dữ liệu sao lưu sang Google Sheet
+- `.github/workflows/`: `deploy.yml` (triển khai), `backup.yml` (sao lưu D1 mã hóa hằng ngày), `ci.yml` (kiểm tra cú pháp)
+- `HUONG-DAN.md`: hướng dẫn sử dụng theo vai trò, sao lưu, khôi phục
 
-## Triển khai
-    npx wrangler login
-    npx wrangler d1 create dieu-duong-moi      # chép database_id vào wrangler.jsonc
-    npx wrangler r2 bucket create dieu-duong-tep   # kho lưu ảnh minh chứng và văn bản
-    npx wrangler pages project create dieu-duong-moi
-    npm run deploy
+## Chuẩn bị chung (làm trên trang Cloudflare)
+1. **D1**: Storage & databases > D1 > Create database, tên `dieu-duong-moi`. Chép **Database ID**.
+2. **R2** (tùy chọn, có thể cần thẻ thanh toán): Storage & databases > R2 > Create bucket, tên `dieu-duong-tep`. Không dùng thì xóa dòng `r2_buckets` trong `wrangler.jsonc`.
+3. Sửa `wrangler.jsonc`: thay `DAN-ID-D1-VAO-DAY` bằng Database ID; `name` phải **trùng tên dự án** trên Cloudflare.
 
-## Sao lưu sang Google Sheet
-1. Tạo Google Sheet trống > Tiện ích mở rộng > Apps Script, dán `apps-script/Code.gs`, đổi `KHOA`.
-2. Triển khai > Ứng dụng web (Thực thi bằng: Tôi; Quyền truy cập: Bất kỳ ai), chép URL.
-3. Trong app: Cài đặt > Tham số hệ thống, dán URL và khóa, rồi bấm Sao lưu.
-Lưu ý: Sheet chứa họ tên, SĐT, số CCHN. Chỉ chia sẻ cho người có thẩm quyền.
+## Cách A: Cloudflare nối GitHub (không dùng dòng lệnh)
+Workers & Pages > Create application > Import a repository, chọn repo. Build command: để trống. Deploy command: `npx wrangler deploy`. Mỗi lần đẩy mã lên `main`, Cloudflare tự triển khai. Địa chỉ app dạng `https://<tên>.<tài-khoản>.workers.dev`. Khi dùng cách này hãy vô hiệu hóa workflow `deploy.yml` trong tab Actions.
 
-## Còn thiếu so với bản cũ
-Quy trình/bảng kiểm chỉ có 2 mẫu (sửa trong `lib/schema.js`, cần đối chiếu quy trình chính thức), chưa có UI soạn bảng kiểm,
-ảnh minh chứng và kho văn bản (R2), báo cáo ngày/tháng, đào tạo/NCKH, nhập/xuất Excel, nhật ký thay đổi, PWA offline.
-Chưa chống dò mật khẩu: nên đặt Rate Limiting của Cloudflare cho /api/dang_nhap.
+## Cách B: GitHub Actions
+Tạo API Token (quyền Account > Workers Scripts > Edit; thêm Account > D1 > Edit nếu dùng sao lưu), chép Account ID, rồi thêm secret `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` trong GitHub repo > Settings > Secrets and variables > Actions. Mỗi lần đẩy lên `main`, `deploy.yml` tự triển khai.
 
-## Đợt 2 đã bổ sung
-- Cài đặt > Quy trình và bảng kiểm: thêm/sửa/xóa quy trình, thêm/xóa/đổi thứ tự mục, điểm và mục quan trọng (Phòng ĐD và admin). Quy trình đã có phiếu giám sát thì không xóa được.
-- Nhân sự: Xuất Excel và Nhập Excel (khớp theo họ tên + đơn vị; chọn bỏ qua hoặc ghi đè). Thư viện SheetJS tải từ cdnjs khi bấm.
+## Cách C: Windows, một cú bấm
+Bấm đúp `thiet-lap.bat` (cần Node.js): cài thư viện, đăng nhập Cloudflare, tạo D1 và tự điền `database_id`, tạo R2 nếu bạn chọn, triển khai. `chay-thu.bat` chạy thử trên máy tại http://localhost:8788.
 
-## Đợt 3 đã bổ sung
-- Giám sát: mỗi mục chấm có tối đa 6 ảnh minh chứng (nút Chụp mở camera sau). Ảnh nén ngay trên máy (cạnh dài 1280 px, JPEG 0,72) rồi tải lên R2. Xem phiếu có ảnh, bấm để phóng to.
-- Tab Văn bản: Phòng ĐD và admin tải lên (pdf, doc, docx, xls, xlsx, pptx, jpg, png; tối đa 15 MB), mọi người dùng đã đăng nhập xem và tải về, xóa văn bản thì xóa luôn tệp.
-- Mọi tệp phải đăng nhập mới tải được (không công khai theo đường dẫn). Ảnh đã tải lên mà không lưu phiếu thì vẫn nằm trong R2.
+## Sao lưu
+- **GitHub (mã hóa, hằng ngày):** thêm secret `BACKUP_PASSPHRASE` (chuỗi dài, cất kỹ) và quyền D1 Edit cho token. Tải bản sao lưu ở Actions > lần chạy > Artifacts. Không gồm R2.
+- **Google Sheet:** dán `apps-script/Code.gs` vào Apps Script (Triển khai > Ứng dụng web), nhập URL và khóa ở Thêm > Tham số hệ thống, rồi bấm Sao lưu. Chỉ để xem và lưu thêm.
+- Giải mã và khôi phục: xem `HUONG-DAN.md`.
 
-## Đợt 4 đã bổ sung: tab Báo cáo
-- **Ngày / Tháng:** ĐD trưởng nhập số liệu theo danh sách chỉ số của khoa mình. Báo cáo tháng có Lưu nháp, Nộp; Phòng ĐD Duyệt hoặc Trả lại kèm ghi chú. Báo cáo đã duyệt thì khoa không sửa được.
-- **Tổng hợp:** Phòng ĐD, admin, lãnh đạo thấy số đơn vị đã nộp, chưa nộp, tổng từng chỉ số, và trạng thái từng đơn vị (mọi đơn vị đang dùng đều phải nộp).
-- **Chỉ số:** có sẵn chỉ số MẪU, Phòng ĐD sửa trong Báo cáo > Sửa danh sách chỉ số. Xóa chỉ số chỉ ẩn đi, số liệu cũ giữ nguyên.
-- **Đào tạo liên tục, NCKH, Sáng kiến:** ghi theo năm, theo đơn vị, có phân loại và số liệu.
-- Nav dưới đáy còn 5 mục; Kho văn bản và Cài đặt nằm trong mục Thêm.
+## Chức năng
+Giám sát bảng kiểm (chấm điểm, ảnh minh chứng, in PDF), giám sát vệ sinh tay (5 thời điểm WHO), nhân sự và CCHN (Excel vào/ra), báo cáo ngày/tháng (nộp, duyệt, tổng hợp), đào tạo liên tục, NCKH, sáng kiến, kho văn bản, nhật ký thay đổi, phân quyền 4 vai trò, cài lên màn hình chính (PWA).
 
-## Đợt 5 đã bổ sung
-- **Nhật ký thay đổi** (Thêm > Nhật ký thay đổi; Phòng ĐD và admin xem): ghi tự động ai làm gì, lúc nào cho hồ sơ nhân sự (có cả nội dung đã đổi, riêng SĐT chỉ ghi "đổi SĐT"), người dùng, đơn vị, bảng kiểm, báo cáo, văn bản, tham số, sao lưu. Không ghi mật khẩu. Trong hồ sơ nhân sự có nút Lịch sử thay đổi riêng của người đó.
-- **Cài như ứng dụng (PWA):** có manifest, biểu tượng và service worker. Mở bằng HTTPS rồi Thêm vào Màn hình chính. App vẫn cần mạng để dùng dữ liệu; service worker chỉ giữ khung giao diện.
-
-## Đợt 6 đã bổ sung
-- **Chống dò mật khẩu:** sai 5 lần liên tiếp thì khóa tên đăng nhập đó 15 phút. Nên đặt thêm Rate Limiting theo IP của Cloudflare cho `/api/dang_nhap`.
-- **Giám sát vệ sinh tay (tab Giám sát > Vệ sinh tay):** ghi quan sát nhanh theo 5 thời điểm của WHO, chọn đối tượng, bấm Có rửa tay hoặc Không rửa, có Hoàn tác lượt vừa ghi. Thống kê 30 ngày theo thời điểm, đối tượng, đơn vị.
-- **In phiếu giám sát:** mở phiếu > In phiếu hoặc lưu PDF (có ảnh minh chứng, chỗ ký). Trên điện thoại chọn Lưu thành PDF trong hộp thoại in.
-- **Tổng quan:** nhắc các đơn vị chưa nộp báo cáo ngày hôm nay.
-
-## Triển khai bằng GitHub (tự động mỗi lần đẩy mã)
-**Làm một lần trên máy Windows:** bấm đúp `thiet-lap.bat`. Tệp này cài thư viện, đăng nhập Cloudflare, tạo D1 và tự điền `database_id` vào `wrangler.jsonc`, tạo R2 (nếu bạn chọn), tạo dự án Pages và triển khai bản đầu tiên.
-`chay-thu.bat` chạy thử trên máy (http://localhost:8788).
-
-**Nối GitHub:**
-1. Tạo repo trên GitHub (nên để Private), rồi trong thư mục dự án chạy:
-   `git init`, `git add .`, `git commit -m "Ban dau"`, `git branch -M main`, `git remote add origin <địa-chỉ-repo>`, `git push -u origin main`
-   (`wrangler.jsonc` có `database_id` thật, không phải bí mật, cứ đưa lên repo.)
-2. Cloudflare > My Profile > API Tokens > Create Token > Create Custom Token, quyền: Account, Cloudflare Pages, Edit; thêm Account, D1, Edit nếu dùng sao lưu tự động. Chép token.
-3. Account ID: Cloudflare > Workers & Pages, cột bên phải (Account ID).
-4. GitHub repo > Settings > Secrets and variables > Actions > New repository secret, tạo 2 secret: `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`.
-5. Từ giờ mỗi lần `git push` lên nhánh `main`, tab Actions tự triển khai (`.github/workflows/deploy.yml`). Bấm Run workflow để triển khai tay.
-
-## Sao lưu tự động bằng GitHub, hướng dẫn sử dụng
-- `.github/workflows/backup.yml`: mỗi ngày 02:00 (giờ VN) xuất toàn bộ D1, **mã hóa AES-256**, lưu thành artifact 30 ngày (tab Actions > lần chạy > Artifacts). Cần thêm secret `BACKUP_PASSPHRASE` (tự đặt chuỗi dài, cất kỹ, mất là không giải mã được) và token phải có quyền D1 Edit. Bản sao lưu không gồm ảnh và văn bản trong R2.
-- `.github/workflows/ci.yml`: kiểm tra cú pháp mỗi khi có Pull Request hoặc đẩy lên nhánh khác `main`.
-- `HUONG-DAN.md`: hướng dẫn dùng theo vai trò, sao lưu, khôi phục, xử lý sự cố.
+## Lưu ý
+- Bảng kiểm và chỉ số báo cáo có sẵn chỉ là mẫu, cần chỉnh theo quy trình thật.
+- Mật khẩu băm mức vừa với gói Free (10 ms CPU). Lên gói trả phí thì đặt biến `PBKDF2_ITER` cao hơn.
+- Chống dò mật khẩu: khóa 15 phút sau 5 lần sai; nên đặt thêm Rate Limiting theo IP cho `/api/dang_nhap`.
+- Ảnh và văn bản chỉ tải được khi đã đăng nhập, nhưng mọi tài khoản đều xem được (chưa giới hạn theo khoa).

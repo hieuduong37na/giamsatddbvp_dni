@@ -15,7 +15,7 @@ jobs:
           node-version: 20
       - name: Kiểm tra cú pháp JavaScript và manifest
         run: |
-          for f in public/app.js public/sw.js lib/schema.js "functions/api/[[route]].js"; do
+          for f in worker.js public/app.js public/sw.js lib/schema.js "functions/api/[[route]].js"; do
             cp "$f" /tmp/c.mjs && node --check /tmp/c.mjs && echo "OK $f"
           done
           node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))" && echo "OK manifest"
