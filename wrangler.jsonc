@@ -6,6 +6,6 @@
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // Không dùng R2 (ảnh minh chứng, kho văn bản) thì xóa dòng dưới đây.
-  "r2_buckets": [{ "binding": "TEP", "bucket_name": "dieu-duong-tep" }],
+  //r2_buckets": [{ "binding": "TEP", "bucket_name": "dieu-duong-tep" }],
   "d1_databases": [{ "binding": "DB", "database_name": "dieu-duong-moi", "database_id": "7f488902-90d8-4673-8063-7d36fd149ce1" }]
 }
