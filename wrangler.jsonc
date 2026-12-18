@@ -1,0 +1,8 @@
+{
+  "name": "dieu-duong-moi",
+  "compatibility_date": "2025-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": "public",
+  "r2_buckets": [{ "binding": "TEP", "bucket_name": "dieu-duong-tep" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "dieu-duong-moi", "database_id": "DAN-ID-D1-VAO-DAY" }]
+}
