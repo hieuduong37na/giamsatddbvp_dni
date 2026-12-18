@@ -1,0 +1,21 @@
+name: Kiểm tra mã
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Kiểm tra cú pháp JavaScript và manifest
+        run: |
+          for f in public/app.js public/sw.js lib/schema.js "functions/api/[[route]].js"; do
+            cp "$f" /tmp/c.mjs && node --check /tmp/c.mjs && echo "OK $f"
+          done
+          node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))" && echo "OK manifest"
